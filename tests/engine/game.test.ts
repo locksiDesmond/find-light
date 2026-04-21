@@ -1,7 +1,44 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, applyMove, GameOverError, shareCard } from '../../src/engine/game';
 import { pathDistance } from '../../src/engine/distance';
-import type { Direction, GameState } from '../../src/engine/types';
+import type { Cell, Direction, GameState } from '../../src/engine/types';
+
+function makeLinearState(overrides: Partial<GameState> = {}): GameState {
+  const size = 5;
+  const grid: Cell[][] = Array.from({ length: size }, (_, y) =>
+    Array.from({ length: size }, (_, x) => {
+      if (y === 0) {
+        return {
+          walls: {
+            north: true,
+            south: true,
+            east: x === size - 1,
+            west: x === 0,
+          },
+        };
+      }
+      return { walls: { north: true, south: true, east: true, west: true } };
+    }),
+  );
+  return {
+    seed: 0,
+    mode: 'endless',
+    gridSize: size,
+    grid,
+    start: { x: 0, y: 0 },
+    target: { x: 4, y: 0 },
+    player: { x: 0, y: 0 },
+    movesRemaining: 10,
+    visited: new Set(['0,0']),
+    bumpedWalls: new Set(),
+    trail: [{ x: 0, y: 0 }],
+    status: 'playing',
+    lastFeedback: 'none',
+    hotStreak: 0,
+    lastHint: null,
+    ...overrides,
+  };
+}
 
 function stepsToTarget(g: ReturnType<typeof createGame>): Direction[] {
   const start = g.start;
@@ -160,5 +197,45 @@ describe('shareCard', () => {
     expect(card).toContain('❌');
     expect(card).toContain('🟨');
     expect(card).toContain('⬛');
+  });
+});
+
+describe('hot streak bonus', () => {
+  it('3 consecutive hotters grants +2 moves and resets the streak', () => {
+    const g = makeLinearState({ movesRemaining: 10 });
+    const s1 = applyMove(g, 'east').state;
+    expect(s1.lastFeedback).toBe('hotter');
+    expect(s1.hotStreak).toBe(1);
+    expect(s1.movesRemaining).toBe(9);
+
+    const s2 = applyMove(s1, 'east').state;
+    expect(s2.hotStreak).toBe(2);
+    expect(s2.movesRemaining).toBe(8);
+
+    const s3 = applyMove(s2, 'east').state;
+    expect(s3.lastFeedback).toBe('hotter');
+    expect(s3.hotStreak).toBe(0);
+    expect(s3.movesRemaining).toBe(9);
+    expect(s3.player).toEqual({ x: 3, y: 0 });
+    expect(s3.status).toBe('playing');
+  });
+
+  it('colder resets the streak', () => {
+    const g = makeLinearState({ player: { x: 1, y: 0 }, movesRemaining: 10 });
+    const s1 = applyMove(g, 'east').state;
+    expect(s1.hotStreak).toBe(1);
+    const s2 = applyMove(s1, 'west').state;
+    expect(s2.lastFeedback).toBe('colder');
+    expect(s2.hotStreak).toBe(0);
+  });
+
+  it('blocked moves preserve the streak', () => {
+    const g = makeLinearState({ movesRemaining: 10 });
+    const s1 = applyMove(g, 'east').state;
+    expect(s1.hotStreak).toBe(1);
+    const s2 = applyMove(s1, 'north').state;
+    expect(s2.lastFeedback).toBe('blocked');
+    expect(s2.hotStreak).toBe(1);
+    expect(s2.movesRemaining).toBe(s1.movesRemaining);
   });
 });

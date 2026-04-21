@@ -20,6 +20,8 @@ export interface CreateGameOptions {
 const DEFAULT_GRID_SIZE = 10;
 const MAX_PLACEMENT_TRIES = 50;
 const MOVE_BUDGET_FACTOR = 2.2;
+const STREAK_BONUS_THRESHOLD = 3;
+const STREAK_BONUS_MOVES = 2;
 
 export function createGame(opts: CreateGameOptions): GameState {
   const gridSize = opts.gridSize ?? DEFAULT_GRID_SIZE;
@@ -106,7 +108,18 @@ export function applyMove(state: GameState, dir: Direction): ApplyMoveResult {
     feedback = 'same';
   }
 
-  const movesRemaining = state.movesRemaining - 1;
+  let movesRemaining = state.movesRemaining - 1;
+  let hotStreak = state.hotStreak;
+  if (feedback === 'hotter') {
+    hotStreak += 1;
+    if (hotStreak >= STREAK_BONUS_THRESHOLD) {
+      movesRemaining += STREAK_BONUS_MOVES;
+      hotStreak = 0;
+    }
+  } else {
+    hotStreak = 0;
+  }
+
   if (status === 'playing' && movesRemaining <= 0) status = 'lost';
 
   const visited = new Set(state.visited);
@@ -121,6 +134,7 @@ export function applyMove(state: GameState, dir: Direction): ApplyMoveResult {
       trail: [...state.trail, next],
       status,
       lastFeedback: feedback,
+      hotStreak,
     },
     feedback,
   };
