@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGame, applyMove, GameOverError, shareCard, useHint } from '../../src/engine/game';
+import { createGame, applyMove, GameOverError, shareCard, requestHint } from '../../src/engine/game';
 import { pathDistance } from '../../src/engine/distance';
 import type { Cell, Direction, GameState } from '../../src/engine/types';
 
@@ -240,49 +240,49 @@ describe('hot streak bonus', () => {
   });
 });
 
-describe('useHint', () => {
+describe('requestHint', () => {
   it('returns east when target is east of player', () => {
     const g = makeLinearState({ player: { x: 1, y: 0 }, target: { x: 4, y: 0 } });
-    const { state, bearing } = useHint(g);
+    const { state, bearing } = requestHint(g);
     expect(bearing).toBe('east');
     expect(state.lastHint).toBe('east');
   });
 
   it('returns west when target is west of player', () => {
     const g = makeLinearState({ player: { x: 4, y: 0 }, target: { x: 1, y: 0 } });
-    expect(useHint(g).bearing).toBe('west');
+    expect(requestHint(g).bearing).toBe('west');
   });
 
   it('returns south when target is below player', () => {
     const g = makeLinearState({ player: { x: 2, y: 0 }, target: { x: 2, y: 4 } });
-    expect(useHint(g).bearing).toBe('south');
+    expect(requestHint(g).bearing).toBe('south');
   });
 
   it('returns north when target is above player', () => {
     const g = makeLinearState({ player: { x: 2, y: 4 }, target: { x: 2, y: 0 } });
-    expect(useHint(g).bearing).toBe('north');
+    expect(requestHint(g).bearing).toBe('north');
   });
 
   it('picks the dominant axis when distances differ', () => {
     const g = makeLinearState({ player: { x: 0, y: 0 }, target: { x: 4, y: 1 } });
-    expect(useHint(g).bearing).toBe('east');
+    expect(requestHint(g).bearing).toBe('east');
   });
 
   it('costs 3 moves', () => {
     const g = makeLinearState({ movesRemaining: 10 });
-    const { state } = useHint(g);
+    const { state } = requestHint(g);
     expect(state.movesRemaining).toBe(7);
   });
 
   it('triggers lost status when hint cost exhausts moves', () => {
     const g = makeLinearState({ movesRemaining: 2 });
-    const { state } = useHint(g);
+    const { state } = requestHint(g);
     expect(state.movesRemaining).toBeLessThanOrEqual(0);
     expect(state.status).toBe('lost');
   });
 
   it('throws GameOverError when game is not playing', () => {
     const g = makeLinearState({ status: 'won' });
-    expect(() => useHint(g)).toThrow(GameOverError);
+    expect(() => requestHint(g)).toThrow(GameOverError);
   });
 });

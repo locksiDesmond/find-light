@@ -1,2 +1,2 @@
 export * from './types';
-export { createGame, applyMove, useHint, shareCard, GameOverError, HINT_COST } from './game';
+export { createGame, applyMove, requestHint, shareCard, GameOverError, HINT_COST } from './game';

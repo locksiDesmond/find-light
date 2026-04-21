@@ -142,7 +142,7 @@ export function applyMove(state: GameState, dir: Direction): ApplyMoveResult {
   };
 }
 
-export function useHint(state: GameState): UseHintResult {
+export function requestHint(state: GameState): UseHintResult {
   if (state.status !== 'playing') throw new GameOverError();
 
   const dx = state.target.x - state.player.x;
