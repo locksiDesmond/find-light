@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { applyMove, createGame } from '../engine';
+import { applyMove, createGame, requestHint } from '../engine';
 import type { Direction, GameState } from '../engine';
 import { bestScoreKey, dailyKey, safeGet, safeSet, seedFromDate, todayUTC } from './persistence';
 
@@ -15,53 +15,67 @@ interface Store {
   startEndless: () => void;
   startDaily: () => void;
   move: (dir: Direction) => void;
+  hint: () => void;
   closeResult: () => void;
   reset: () => void;
 }
 
-export const useStore = create<Store>((set, get) => ({
-  game: null,
-  ui: { screen: 'menu' },
-  bestEndless: safeGet<number>(bestScoreKey(10)),
-  dailyAlreadyPlayed: !!safeGet(dailyKey(todayUTC())),
-
-  startEndless: () => {
-    const seed = Math.floor(Math.random() * 2 ** 31);
-    set({ game: createGame({ seed, mode: 'endless' }), ui: { screen: 'playing' } });
-  },
-
-  startDaily: () => {
-    const date = todayUTC();
-    const saved = safeGet<{ game: null; card: string }>(dailyKey(date));
-    if (saved) {
-      set({ ui: { screen: 'result' }, dailyAlreadyPlayed: true });
-      return;
-    }
-    set({ game: createGame({ seed: seedFromDate(date), mode: 'daily' }), ui: { screen: 'playing' } });
-  },
-
-  move: (dir) => {
-    const g = get().game;
-    if (!g || g.status !== 'playing') return;
-    const { state } = applyMove(g, dir);
+export const useStore = create<Store>((set, get) => {
+  const finalise = (state: GameState): void => {
     set({ game: state });
-    if (state.status === 'won' || state.status === 'lost') {
-      if (state.mode === 'endless' && state.status === 'won') {
-        const used = state.trail.length - 1;
-        const prev = get().bestEndless;
-        if (prev === null || used < prev) {
-          safeSet(bestScoreKey(state.gridSize), used);
-          set({ bestEndless: used });
-        }
+    if (state.status === 'playing') return;
+    if (state.mode === 'endless' && state.status === 'won') {
+      const used = state.trail.length - 1;
+      const prev = get().bestEndless;
+      if (prev === null || used < prev) {
+        safeSet(bestScoreKey(state.gridSize), used);
+        set({ bestEndless: used });
       }
-      if (state.mode === 'daily') {
-        safeSet(dailyKey(todayUTC()), { status: state.status, movesUsed: state.trail.length - 1 });
-        set({ dailyAlreadyPlayed: true });
-      }
-      set({ ui: { screen: 'result' } });
     }
-  },
+    if (state.mode === 'daily') {
+      safeSet(dailyKey(todayUTC()), { status: state.status, movesUsed: state.trail.length - 1 });
+      set({ dailyAlreadyPlayed: true });
+    }
+    set({ ui: { screen: 'result' } });
+  };
 
-  closeResult: () => set({ ui: { screen: 'menu' }, game: null }),
-  reset: () => set({ ui: { screen: 'menu' }, game: null }),
-}));
+  return {
+    game: null,
+    ui: { screen: 'menu' },
+    bestEndless: safeGet<number>(bestScoreKey(10)),
+    dailyAlreadyPlayed: !!safeGet(dailyKey(todayUTC())),
+
+    startEndless: () => {
+      const seed = Math.floor(Math.random() * 2 ** 31);
+      set({ game: createGame({ seed, mode: 'endless' }), ui: { screen: 'playing' } });
+    },
+
+    startDaily: () => {
+      const date = todayUTC();
+      const saved = safeGet<{ game: null; card: string }>(dailyKey(date));
+      if (saved) {
+        set({ ui: { screen: 'result' }, dailyAlreadyPlayed: true });
+        return;
+      }
+      set({
+        game: createGame({ seed: seedFromDate(date), mode: 'daily' }),
+        ui: { screen: 'playing' },
+      });
+    },
+
+    move: (dir) => {
+      const g = get().game;
+      if (!g || g.status !== 'playing') return;
+      finalise(applyMove(g, dir).state);
+    },
+
+    hint: () => {
+      const g = get().game;
+      if (!g || g.status !== 'playing') return;
+      finalise(requestHint(g).state);
+    },
+
+    closeResult: () => set({ ui: { screen: 'menu' }, game: null }),
+    reset: () => set({ ui: { screen: 'menu' }, game: null }),
+  };
+});

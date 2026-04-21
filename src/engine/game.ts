@@ -6,6 +6,7 @@ import type {
   GameMode,
   GameState,
   GameStatus,
+  UseHintResult,
 } from './types';
 import { generateMaze } from './maze';
 import { createRng, randInt } from './rng';
@@ -20,6 +21,9 @@ export interface CreateGameOptions {
 const DEFAULT_GRID_SIZE = 10;
 const MAX_PLACEMENT_TRIES = 50;
 const MOVE_BUDGET_FACTOR = 2.2;
+const STREAK_BONUS_THRESHOLD = 3;
+const STREAK_BONUS_MOVES = 2;
+export const HINT_COST = 3;
 
 export function createGame(opts: CreateGameOptions): GameState {
   const gridSize = opts.gridSize ?? DEFAULT_GRID_SIZE;
@@ -56,6 +60,8 @@ export function createGame(opts: CreateGameOptions): GameState {
     trail: [start],
     status: 'playing',
     lastFeedback: 'none',
+    hotStreak: 0,
+    lastHint: null,
   };
 }
 
@@ -104,7 +110,18 @@ export function applyMove(state: GameState, dir: Direction): ApplyMoveResult {
     feedback = 'same';
   }
 
-  const movesRemaining = state.movesRemaining - 1;
+  let movesRemaining = state.movesRemaining - 1;
+  let hotStreak = state.hotStreak;
+  if (feedback === 'hotter') {
+    hotStreak += 1;
+    if (hotStreak >= STREAK_BONUS_THRESHOLD) {
+      movesRemaining += STREAK_BONUS_MOVES;
+      hotStreak = 0;
+    }
+  } else {
+    hotStreak = 0;
+  }
+
   if (status === 'playing' && movesRemaining <= 0) status = 'lost';
 
   const visited = new Set(state.visited);
@@ -119,8 +136,30 @@ export function applyMove(state: GameState, dir: Direction): ApplyMoveResult {
       trail: [...state.trail, next],
       status,
       lastFeedback: feedback,
+      hotStreak,
     },
     feedback,
+  };
+}
+
+export function requestHint(state: GameState): UseHintResult {
+  if (state.status !== 'playing') throw new GameOverError();
+
+  const dx = state.target.x - state.player.x;
+  const dy = state.target.y - state.player.y;
+  let bearing: Direction;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    bearing = dx > 0 ? 'east' : 'west';
+  } else {
+    bearing = dy > 0 ? 'south' : 'north';
+  }
+
+  const movesRemaining = state.movesRemaining - HINT_COST;
+  const status: GameStatus = movesRemaining <= 0 ? 'lost' : state.status;
+
+  return {
+    state: { ...state, movesRemaining, lastHint: bearing, status },
+    bearing,
   };
 }
 

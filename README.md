@@ -16,6 +16,11 @@ Play: [find-light.vercel.app](https://find-light.vercel.app) *(link goes live on
 5. Only cells you've been to and walls you've bumped into are visible. Everything else is dark.
 6. Reach the target within the move budget to win.
 
+### Scoring tricks
+
+- **Streak bonus**: 3 `HOTTER`s in a row grants **+2 moves** and resets the streak. Any `COLDER` or `—` breaks it. `BLOCKED` doesn't.
+- **Compass ping** (the `?` button in the middle of the D-pad): reveals the dominant cardinal direction toward the target. Costs **3 moves**.
+
 ## Develop
 
 ```bash
