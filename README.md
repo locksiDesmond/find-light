@@ -1,18 +1,44 @@
-# Find-light
+# Find-Light
 
-This project is inspired by [this clip from the office](https://youtu.be/V4GJby5y6sM). The clip shows Dwight looking for his desk and Jim helping him to locate it by giving him instructions. 
+A fog-of-war maze game. Move blind. "Hotter" or "colder" after every step. Find the light before you run out of moves. Inspired by [this clip from The Office](https://youtu.be/V4GJby5y6sM).
 
-## What is Find light
-Find light is a simple game where you make guess on a particular direction to reach a pre-determined destination within the number of moves provided. You'll be given a hint either 'hotter' or 'colder'. Hotter means you've moved closer to reaching the destination while colder means you've moved further away from it. You don't know where the target it so your objective is to get there in the minimum amount of move possible.
+Play: [find-light.vercel.app](https://find-light.vercel.app) *(link goes live once Task 5.3 ships)*
 
-At the moment the design of the project is going to be like 80s game. e.g [Pac-Man](https://g.co/kgs/XuQzKu)
+## How to play
 
-## How to contribute
-### With design
-[The design](https://www.figma.com/file/WR1TYdbhSClbAylFTVSf8F/FindLight?node-id=0%3A1) for this project is in progress. You can send email to des.olanrewaju@gmail.com, if you have suggestion on how we can improve the UI. 
+1. Pick **Endless** (random maze) or **Daily** (same maze worldwide, one attempt).
+2. You start somewhere on a 10×10 grid. The target is hidden.
+3. Move with ↑↓←→, WASD, or the on-screen D-pad.
+4. After each move you see:
+   - **HOTTER** — you got closer in a straight line to the target.
+   - **COLDER** — you got further.
+   - **BLOCKED** — there's a wall in that direction. No move used.
+5. Only cells you've been to and walls you've bumped into are visible. Everything else is dark.
+6. Reach the target within the move budget to win.
 
-### With code
-As of today, no decision has been made on what language this project will be built on. 
+## Develop
 
-### With funds or others
-Reach out to Desmond via email -  des.olanrewaju@gmail.com or twitter - [https://twitter.com/locksi_Desmond](https://twitter.com/locksi_Desmond)
+```bash
+pnpm install
+pnpm dev           # http://localhost:5173
+pnpm test          # run tests
+pnpm test:watch    # watch mode
+pnpm lint          # lint
+pnpm typecheck     # tsc --noEmit
+pnpm build         # production build
+```
+
+## Contribute
+
+Code is split into two layers with a hard boundary:
+
+- `src/engine/` — pure TypeScript game logic. Zero runtime deps. Every function is testable without a DOM. Start here for game-rule work, maze algorithms, scoring.
+- `src/ui/` — React + HTML Canvas. Start here for visual, keyboard, responsive, or accessibility work.
+
+Open issues are tagged `good-first-issue` when they're contained to one layer and have clear acceptance criteria.
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+## License
+
+GPL-3.0. See `LICENSE`.
