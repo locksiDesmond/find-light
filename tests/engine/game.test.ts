@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGame, applyMove, GameOverError } from '../../src/engine/game';
+import { createGame, applyMove, GameOverError, shareCard } from '../../src/engine/game';
 import { pathDistance } from '../../src/engine/distance';
 import type { Direction } from '../../src/engine/types';
 
@@ -134,5 +134,18 @@ describe('applyMove', () => {
     const path = stepsToTarget(g);
     const { feedback } = applyMove(g, path[0]);
     expect(['hotter', 'same', 'colder']).toContain(feedback);
+  });
+});
+
+describe('shareCard', () => {
+  it('renders a multi-line string with moves used and outcome', () => {
+    const g = createGame({ seed: 42, mode: 'daily' });
+    const path = stepsToTarget(g);
+    let s = g;
+    for (const dir of path) s = applyMove(s, dir).state;
+    const card = shareCard(s);
+    expect(card).toMatch(/Find-Light/);
+    expect(card).toMatch(/\d+\/\d+/);
+    expect(card).toMatch(/[🔦🟨🟦⬛✅❌]/u);
   });
 });
