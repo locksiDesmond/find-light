@@ -6,6 +6,7 @@ import type {
   GameMode,
   GameState,
   GameStatus,
+  UseHintResult,
 } from './types';
 import { generateMaze } from './maze';
 import { createRng, randInt } from './rng';
@@ -22,6 +23,7 @@ const MAX_PLACEMENT_TRIES = 50;
 const MOVE_BUDGET_FACTOR = 2.2;
 const STREAK_BONUS_THRESHOLD = 3;
 const STREAK_BONUS_MOVES = 2;
+export const HINT_COST = 3;
 
 export function createGame(opts: CreateGameOptions): GameState {
   const gridSize = opts.gridSize ?? DEFAULT_GRID_SIZE;
@@ -137,6 +139,27 @@ export function applyMove(state: GameState, dir: Direction): ApplyMoveResult {
       hotStreak,
     },
     feedback,
+  };
+}
+
+export function useHint(state: GameState): UseHintResult {
+  if (state.status !== 'playing') throw new GameOverError();
+
+  const dx = state.target.x - state.player.x;
+  const dy = state.target.y - state.player.y;
+  let bearing: Direction;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    bearing = dx > 0 ? 'east' : 'west';
+  } else {
+    bearing = dy > 0 ? 'south' : 'north';
+  }
+
+  const movesRemaining = state.movesRemaining - HINT_COST;
+  const status: GameStatus = movesRemaining <= 0 ? 'lost' : state.status;
+
+  return {
+    state: { ...state, movesRemaining, lastHint: bearing, status },
+    bearing,
   };
 }
 
