@@ -25,4 +25,16 @@ describe('pathDistance', () => {
     expect(d).toBeGreaterThanOrEqual(18);
     expect(Number.isFinite(d)).toBe(true);
   });
+
+  it('returns Infinity when target is unreachable', () => {
+    // 2x2 grid with all walls closed — no cell is reachable from any other.
+    const closed = {
+      walls: { north: true, south: true, east: true, west: true },
+    };
+    const grid = [
+      [{ ...closed, walls: { ...closed.walls } }, { ...closed, walls: { ...closed.walls } }],
+      [{ ...closed, walls: { ...closed.walls } }, { ...closed, walls: { ...closed.walls } }],
+    ];
+    expect(pathDistance(grid, { x: 0, y: 0 }, { x: 1, y: 1 })).toBe(Infinity);
+  });
 });

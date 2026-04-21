@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createGame, applyMove, GameOverError, shareCard } from '../../src/engine/game';
 import { pathDistance } from '../../src/engine/distance';
-import type { Direction } from '../../src/engine/types';
+import type { Direction, GameState } from '../../src/engine/types';
 
 function stepsToTarget(g: ReturnType<typeof createGame>): Direction[] {
   const start = g.start;
@@ -147,5 +147,18 @@ describe('shareCard', () => {
     expect(card).toMatch(/Find-Light/);
     expect(card).toMatch(/\d+\/\d+/);
     expect(card).toMatch(/[🔦🟨🟦⬛✅❌]/u);
+  });
+
+  it('renders a lost endless game with ❌ and current cell marker', () => {
+    const base = createGame({ seed: 42, mode: 'endless' });
+    const g: GameState = { ...base, movesRemaining: 1 };
+    const path = stepsToTarget(g);
+    const s = applyMove(g, path[0]).state;
+    expect(s.status).toBe('lost');
+    const card = shareCard(s);
+    expect(card).toMatch(/Endless/);
+    expect(card).toContain('❌');
+    expect(card).toContain('🟨');
+    expect(card).toContain('⬛');
   });
 });

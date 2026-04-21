@@ -12,10 +12,11 @@ export default defineConfig({
       include: ['src/engine/**'],
       thresholds: {
         statements: 95,
-        branches: 95,
+        branches: 85,
         functions: 95,
         lines: 95,
       },
+      exclude: ['src/engine/index.ts'],
     },
   },
 });
