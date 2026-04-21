@@ -10,8 +10,8 @@ export function Menu() {
     <div style={{ textAlign: 'center', padding: 24 }}>
       <h1 style={{ fontFamily: 'monospace', fontSize: 40 }}>FIND-LIGHT</h1>
       <p style={{ fontFamily: 'monospace', opacity: 0.7, maxWidth: 420, margin: '0 auto 24px' }}>
-        A fog-of-war maze. Move blind. "Hotter" or "colder" after every step. Find the light before
-        you run out of moves.
+        A fog-of-war maze. Move blind. &quot;Hotter&quot; or &quot;colder&quot; after every step. Find
+        the light before you run out of moves.
       </p>
       <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
         <button onClick={startEndless} style={{ padding: '12px 24px', fontFamily: 'monospace' }}>
