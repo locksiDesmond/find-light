@@ -56,6 +56,8 @@ export function createGame(opts: CreateGameOptions): GameState {
     trail: [start],
     status: 'playing',
     lastFeedback: 'none',
+    hotStreak: 0,
+    lastHint: null,
   };
 }
 

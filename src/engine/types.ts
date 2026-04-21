@@ -29,9 +29,16 @@ export interface GameState {
   trail: Coord[];
   status: GameStatus;
   lastFeedback: Feedback;
+  hotStreak: number;
+  lastHint: Direction | null;
 }
 
 export interface ApplyMoveResult {
   state: GameState;
   feedback: Feedback;
+}
+
+export interface UseHintResult {
+  state: GameState;
+  bearing: Direction;
 }
