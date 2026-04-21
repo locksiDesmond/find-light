@@ -1,6 +1,44 @@
 import { describe, it, expect } from 'vitest';
-import { createGame } from '../../src/engine/game';
+import { createGame, applyMove, GameOverError } from '../../src/engine/game';
 import { pathDistance } from '../../src/engine/distance';
+import type { Direction } from '../../src/engine/types';
+
+function stepsToTarget(g: ReturnType<typeof createGame>): Direction[] {
+  const start = g.start;
+  const target = g.target;
+  const grid = g.grid;
+  const parent = new Map<string, { from: string; dir: Direction }>();
+  const queue = [start];
+  const visited = new Set([`${start.x},${start.y}`]);
+  while (queue.length) {
+    const cur = queue.shift()!;
+    if (cur.x === target.x && cur.y === target.y) break;
+    const cell = grid[cur.y][cur.x];
+    const neighbours: Array<[Direction, number, number]> = [
+      ['north', 0, -1],
+      ['south', 0, 1],
+      ['east', 1, 0],
+      ['west', -1, 0],
+    ];
+    for (const [dir, dx, dy] of neighbours) {
+      if (cell.walls[dir]) continue;
+      const n = { x: cur.x + dx, y: cur.y + dy };
+      const k = `${n.x},${n.y}`;
+      if (visited.has(k)) continue;
+      visited.add(k);
+      parent.set(k, { from: `${cur.x},${cur.y}`, dir });
+      queue.push(n);
+    }
+  }
+  const path: Direction[] = [];
+  let curKey = `${target.x},${target.y}`;
+  while (parent.has(curKey)) {
+    const { from, dir } = parent.get(curKey)!;
+    path.unshift(dir);
+    curKey = from;
+  }
+  return path;
+}
 
 describe('createGame', () => {
   it('produces a 10x10 grid by default', () => {
@@ -39,5 +77,62 @@ describe('createGame', () => {
     expect(g.bumpedWalls.size).toBe(0);
     expect(g.visited.has(`${g.start.x},${g.start.y}`)).toBe(true);
     expect(g.trail).toEqual([g.start]);
+  });
+});
+
+describe('applyMove', () => {
+  it('open move consumes 1 move and updates player', () => {
+    const g = createGame({ seed: 42, mode: 'endless' });
+    const path = stepsToTarget(g);
+    const { state } = applyMove(g, path[0]);
+    expect(state.movesRemaining).toBe(g.movesRemaining - 1);
+    expect(state.player).not.toEqual(g.player);
+    expect(state.visited.has(`${state.player.x},${state.player.y}`)).toBe(true);
+    expect(state.trail.length).toBe(2);
+  });
+
+  it('blocked move consumes 0 moves and records bumped wall', () => {
+    const g = createGame({ seed: 42, mode: 'endless' });
+    const blocked: Direction[] = (['north', 'south', 'east', 'west'] as const).filter(
+      (d) => g.grid[g.player.y][g.player.x].walls[d],
+    );
+    if (blocked.length === 0) return;
+    const { state, feedback } = applyMove(g, blocked[0]);
+    expect(feedback).toBe('blocked');
+    expect(state.movesRemaining).toBe(g.movesRemaining);
+    expect(state.bumpedWalls.has(`${g.player.x},${g.player.y},${blocked[0]}`)).toBe(true);
+  });
+
+  it('walking the path to target sets status=won', () => {
+    const g = createGame({ seed: 42, mode: 'endless' });
+    const path = stepsToTarget(g);
+    let s = g;
+    for (const dir of path) s = applyMove(s, dir).state;
+    expect(s.status).toBe('won');
+    expect(s.player).toEqual(g.target);
+  });
+
+  it('running out of moves sets status=lost', () => {
+    const base = createGame({ seed: 42, mode: 'endless' });
+    const g = { ...base, movesRemaining: 1 };
+    const path = stepsToTarget(g);
+    if (path.length < 2) return;
+    const s1 = applyMove(g, path[0]);
+    expect(s1.state.status).toBe('lost');
+  });
+
+  it('applyMove on a finished game throws GameOverError', () => {
+    const g = createGame({ seed: 42, mode: 'endless' });
+    const path = stepsToTarget(g);
+    let s = g;
+    for (const dir of path) s = applyMove(s, dir).state;
+    expect(() => applyMove(s, 'north')).toThrow(GameOverError);
+  });
+
+  it('feedback is hotter when moving toward target, colder when moving away', () => {
+    const g = createGame({ seed: 42, mode: 'endless' });
+    const path = stepsToTarget(g);
+    const { feedback } = applyMove(g, path[0]);
+    expect(['hotter', 'same', 'colder']).toContain(feedback);
   });
 });

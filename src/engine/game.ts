@@ -1,7 +1,7 @@
-import type { GameMode, GameState, Coord } from './types';
+import type { ApplyMoveResult, Coord, Direction, Feedback, GameMode, GameState } from './types';
 import { generateMaze } from './maze';
 import { createRng, randInt } from './rng';
-import { pathDistance } from './distance';
+import { euclidean, pathDistance } from './distance';
 
 export interface CreateGameOptions {
   seed: number;
@@ -48,5 +48,70 @@ export function createGame(opts: CreateGameOptions): GameState {
     trail: [start],
     status: 'playing',
     lastFeedback: 'none',
+  };
+}
+
+export class GameOverError extends Error {
+  constructor() {
+    super('Cannot apply move to a finished game');
+    this.name = 'GameOverError';
+  }
+}
+
+const DELTAS: Record<Direction, { dx: number; dy: number }> = {
+  north: { dx: 0, dy: -1 },
+  south: { dx: 0, dy: 1 },
+  east: { dx: 1, dy: 0 },
+  west: { dx: -1, dy: 0 },
+};
+
+export function applyMove(state: GameState, dir: Direction): ApplyMoveResult {
+  if (state.status !== 'playing') throw new GameOverError();
+
+  const cell = state.grid[state.player.y][state.player.x];
+  if (cell.walls[dir]) {
+    const bumped = new Set(state.bumpedWalls);
+    bumped.add(`${state.player.x},${state.player.y},${dir}`);
+    return {
+      state: { ...state, bumpedWalls: bumped, lastFeedback: 'blocked' },
+      feedback: 'blocked',
+    };
+  }
+
+  const { dx, dy } = DELTAS[dir];
+  const next: Coord = { x: state.player.x + dx, y: state.player.y + dy };
+  const prevDist = euclidean(state.player, state.target);
+  const newDist = euclidean(next, state.target);
+
+  let feedback: Feedback;
+  let status = state.status;
+  if (next.x === state.target.x && next.y === state.target.y) {
+    feedback = 'hotter';
+    status = 'won';
+  } else if (newDist < prevDist) {
+    feedback = 'hotter';
+  } else if (newDist > prevDist) {
+    feedback = 'colder';
+  } else {
+    feedback = 'same';
+  }
+
+  const movesRemaining = state.movesRemaining - 1;
+  if (status === 'playing' && movesRemaining <= 0) status = 'lost';
+
+  const visited = new Set(state.visited);
+  visited.add(`${next.x},${next.y}`);
+
+  return {
+    state: {
+      ...state,
+      player: next,
+      movesRemaining,
+      visited,
+      trail: [...state.trail, next],
+      status,
+      lastFeedback: feedback,
+    },
+    feedback,
   };
 }
