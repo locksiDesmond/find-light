@@ -21,7 +21,13 @@ export function Board() {
       ref={canvasRef}
       width={w}
       height={h}
-      style={{ imageRendering: 'pixelated', display: 'block', margin: '0 auto' }}
+      style={{
+        imageRendering: 'pixelated',
+        display: 'block',
+        margin: '0 auto',
+        maxWidth: '100%',
+        height: 'auto',
+      }}
       aria-label="Find-Light game board"
     />
   );
